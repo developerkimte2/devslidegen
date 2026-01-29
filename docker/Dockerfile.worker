@@ -1,0 +1,27 @@
+FROM mcr.microsoft.com/playwright:v1.40.0-jammy
+
+# Install Japanese fonts
+RUN apt-get update && apt-get install -y fonts-noto-cjk fonts-noto-cjk-extra
+
+WORKDIR /app
+
+# Copy dependency definitions
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/database ./packages/database
+COPY apps/worker ./apps/worker
+# Templates are mounted in compose, but copy as fallback
+COPY templates ./templates
+
+# Clean install
+RUN npm install
+
+# Generate Prisma Client and Build
+WORKDIR /app/packages/database
+RUN npx prisma generate && npm run build
+
+# Build Worker
+WORKDIR /app/apps/worker
+RUN npm run build
+
+# Run migration and start
+CMD ["sh", "-c", "npx prisma db push --schema=../../packages/database/prisma/schema.prisma && npm start"]

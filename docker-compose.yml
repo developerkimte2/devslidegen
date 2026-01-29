@@ -1,0 +1,47 @@
+version: '3'
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=file:/app/data/db/dev.db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./data/db:/app/data/db
+      - ./data/projects:/app/data/projects
+      - ./data/exports:/app/data/exports
+      - ./data/previews:/app/data/previews
+      - ./templates:/app/templates
+    depends_on:
+      - redis
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    environment:
+      - DATABASE_URL=file:/app/data/db/dev.db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CI=true
+    volumes:
+      - ./data/db:/app/data/db
+      - ./data/projects:/app/data/projects
+      - ./data/exports:/app/data/exports
+      - ./data/previews:/app/data/previews
+      # Mount templates so user can add more?
+      - ./templates:/app/templates
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  data:
